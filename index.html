@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WhatsApp Wrapped</title>
 <style>
-:root { --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e4e3df; --up:#2a78d6; --down:#e34948; --same:#b4b2ab; }
+:root { --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e4e3df; --up:#2a78d6; --down:#e34948; --same:#b4b2ab; --dot:.78; }
 @media (prefers-color-scheme: dark) {
-  :root { --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --line:#383835; --up:#3987e5; --down:#e66767; --same:#6b6a64; }
+  :root { --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --line:#383835; --up:#3987e5; --down:#e66767; --same:#6b6a64; --dot:.52; }
 }
 * { box-sizing:border-box; }
 body { margin:0; font:14px/1.4 system-ui,-apple-system,sans-serif; background:var(--surface); color:var(--ink); }
@@ -91,7 +91,7 @@ aside { max-height:calc(100vh - 40px); overflow:auto; }
 <main>
 <section>
   <h2>Your circles</h2>
-  <div class="sub">Circle area = how much contact. Colour = change against the period before.</div>
+  <div class="sub">Circle area = how much contact. One colour per person, the same in every month.</div>
   <div class="row">
     <button id="play">Play</button>
     <input type="range" id="month" min="0" aria-label="Month">
@@ -101,11 +101,6 @@ aside { max-height:calc(100vh - 40px); overflow:auto; }
     <label>Period <select id="window"><option value="1">1 month</option><option value="3" selected>3-month average</option></select></label>
     <label><input type="range" id="wmin" min="1" max="30" step="1" value="5"> <b id="vmin"></b> call minutes = 1 message</label>
     <label>Group weight <input type="range" id="wgrp" min="0" max="1" step="0.1" value="0.5"> <b id="vgrp"></b></label>
-  </div>
-  <div class="row sub">
-    <span><i class="key" style="background:var(--up)"></i>grew more than 20%</span>
-    <span><i class="key" style="background:var(--same)"></i>about the same</span>
-    <span><i class="key" style="background:var(--down)"></i>shrank more than 20%</span>
   </div>
   <div class="note" id="note"></div>
   <svg id="svg" role="img" aria-label="Contacts as circles; the table lists the same values"></svg>
@@ -237,15 +232,14 @@ function analyse(chat, calls, book, today = new Date()) {
   const iso = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   const bump = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
 
-  // saved contacts only; one name = one person
-  const ids = new Map(), names = new Map(), byName = new Map();
+  // saved contacts only; each saved number is its own circle, as two people can share a name
+  const ids = new Map(), names = new Map();
   const contacts = book.table("ZWAADDRESSBOOKCONTACT", ["ZFULLNAME", "ZWHATSAPPID", "ZLID"])
     .sort((a, b) => (a.ZWHATSAPPID || "") < (b.ZWHATSAPPID || "") ? -1 : 1);
   for (const c of contacts) {
     const name = (c.ZFULLNAME || "").trim();
     if (!name) continue;
-    const key = byName.get(name.toLowerCase()) || c.ZWHATSAPPID || c.ZLID;
-    byName.set(name.toLowerCase(), key);
+    const key = ids.get(c.ZWHATSAPPID) || ids.get(c.ZLID) || c.ZWHATSAPPID || c.ZLID;
     names.set(key, name);
     for (const i of [c.ZWHATSAPPID, c.ZLID]) if (i) ids.set(i, key);
   }
@@ -377,6 +371,12 @@ function analyse(chat, calls, book, today = new Date()) {
     const series = timeline.map(m => (months.get(m)?.get(id) || [0, 0, 0, 0, 0, 0]).map(v => Math.round(v * 100) / 100));
     if (series.some(row => row.some(v => v))) people.push({id, name, m: series});
   }
+  const nameCount = new Map();  // tell shared names apart: "Name", "Name (2)"
+  for (const p of people) {
+    const n = (nameCount.get(p.name.toLowerCase()) || 0) + 1;
+    nameCount.set(p.name.toLowerCase(), n);
+    if (n > 1) p.name += ` (${n})`;
+  }
   return {
     year, through, months: timeline, people,
     callsFrom: firstCall === null ? null : iso(local(firstCall)).slice(0, 7),
@@ -399,6 +399,10 @@ const slider = $("month"), svg = $("svg"), tip = $("tip");
 slider.max = DATA.months.length - 1;
 slider.value = slider.max;
 const nodes = new Map();
+// a fixed colour per person; the golden angle keeps the closest people furthest apart
+const total = p => p.m.reduce((sum, r) => sum + r[0] + r[1] + r[2] + r[3] + r[4], 0);
+const hue = new Map([...DATA.people].sort((a, b) => total(b) - total(a)).map((p, i) => [p.id, (250 + i * 137.508) % 360]));
+const colour = id => `oklch(var(--dot) 0.12 ${hue.get(id).toFixed(1)})`;
 let current = [], hover = null, timer = null;
 
 const label = m => new Date(m + "-15").toLocaleDateString("en", {month:"long", year:"numeric"});
@@ -460,8 +464,7 @@ function update() {
     }
     node.target = k * Math.sqrt(d.score);
     node.name = d.p.name;
-    node.c.style.fill = `var(--${d.ch.cls})`;
-    node.c.style.fillOpacity = .75;
+    node.c.style.fill = colour(d.p.id);
     seen.add(d.p.id);
   });
   for (const [id, node] of nodes) if (!seen.has(id)) node.target = 0;
@@ -472,6 +475,12 @@ function update() {
       const td = document.createElement("td");
       td.textContent = v;
       if (j > 1) td.className = "n";
+      if (j === 1) {
+        const dot = document.createElement("i");
+        dot.className = "key";
+        dot.style.background = colour(d.p.id);
+        td.prepend(dot);
+      }
       tr.append(td);
     });
     tr.dataset.id = d.p.id;
@@ -529,7 +538,7 @@ function step() {
       }
   for (const a of list) {
     a.c.setAttribute("cx", a.x); a.c.setAttribute("cy", a.y); a.c.setAttribute("r", Math.max(0, a.r));
-    const first = a.name.split(" ")[0], size = Math.min(16, a.r * .42);
+    const first = a.name.split(" ")[0] + (a.name.match(/ \(\d+\)$/)?.[0] || ""), size = Math.min(16, a.r * .42);
     const fits = size >= 9 && first.length * size * .58 < a.r * 1.85;
     a.t.textContent = fits ? first : "";
     a.t.setAttribute("x", a.x); a.t.setAttribute("y", a.y); a.t.style.fontSize = size + "px";
