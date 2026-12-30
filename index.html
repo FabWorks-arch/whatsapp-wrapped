@@ -7,111 +7,198 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WhatsApp Wrapped</title>
 <style>
-:root { --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e4e3df; --up:#2a78d6; --down:#e34948; --same:#b4b2ab; --dot:.78; }
-@media (prefers-color-scheme: dark) {
-  :root { --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --line:#383835; --up:#3987e5; --down:#e66767; --same:#6b6a64; --dot:.52; }
+/* Design basics shared by the Wrapped and the presentation.
+   Variables only: including this file changes nothing until a page uses them. */
+:root {
+  /* dark base and text */
+  --surface:#1b1a1e; --surface2:#26242c; --ink:#f7f5ff; --ink2:#b9b5cc; --line:#3a3744;
+  /* bright colours */
+  --violet:#3b24a8; --periwinkle:#a7a0ff; --sky:#8fbaff; --ice:#d6f8ff; --teal:#45d3c8;
+  --olive:#5b8212; --lime:#c9f26b; --amber:#ffc763; --coral:#ff7a68; --pink:#ff8fc4;
+  --up:var(--teal); --down:var(--coral); --same:#8a8696;
+  /* gradients */
+  --grad-thermal:linear-gradient(140deg, var(--amber) 5%, var(--ice) 45%, var(--sky) 65%, var(--periwinkle) 100%);
+  --grad-sunset:linear-gradient(140deg, var(--amber) 0%, var(--coral) 35%, var(--periwinkle) 100%);
+  --grad-acid:linear-gradient(140deg, var(--lime) 5%, var(--teal) 55%, var(--sky) 100%);
+  --grad-candy:linear-gradient(140deg, var(--pink) 5%, var(--periwinkle) 55%, var(--ice) 100%);
+  /* fonts that every Mac has, so nothing is loaded from outside */
+  --font-display:"Avenir Next Condensed","Avenir Next","Helvetica Neue",sans-serif;
+  --font-text:"Avenir Next",system-ui,-apple-system,sans-serif;
+  --radius:22px;
 }
-* { box-sizing:border-box; }
-body { margin:0; font:14px/1.4 system-ui,-apple-system,sans-serif; background:var(--surface); color:var(--ink); }
-main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; padding:20px 24px; max-width:1400px; margin:auto; }
-@media (max-width:820px) { main { grid-template-columns:1fr; } }
-h1 { font-size:32px; margin:0; }
-h2 { font-size:20px; margin:0; }
-header { max-width:1400px; margin:auto; padding:20px 24px 0; }
-#cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; margin:12px 0 8px; }
-.card { border-radius:16px; padding:20px; color:#fff; min-height:170px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; overflow-wrap:anywhere; }
-.card .big { font-size:28px; font-weight:750; line-height:1.15; }
-.card ol { margin:0; padding-left:1.2em; font-size:18px; font-weight:650; }
-#stage { position:fixed; inset:0; z-index:5; background:#111; display:flex; align-items:center; justify-content:center; padding:24px; cursor:pointer; }
-#stage[hidden] { display:none; }
-#stage .card { width:min(560px,100%); min-height:min(70vh,640px); padding:48px; font-size:22px; }
-#stage .big { font-size:clamp(36px,7vw,64px); }
-#stage ol { font-size:clamp(24px,4vw,34px); line-height:1.7; }
-#stage .count { position:absolute; top:16px; right:24px; color:#fff; font-size:14px; }
-.sub, .note { color:var(--ink2); }
-.row { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin:12px 0; }
-.row label { display:flex; gap:8px; align-items:center; color:var(--ink2); }
-button, select { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:4px 12px; }
-#month { flex:1; min-width:180px; }
-#when { font-weight:600; font-variant-numeric:tabular-nums; min-width:150px; }
-input[type=range] { accent-color:var(--up); }
-svg { width:100%; height:68vh; min-height:420px; display:block; }
-circle { stroke:var(--surface); stroke-width:2; cursor:pointer; }
-circle.hi { stroke:var(--ink); }
-svg text { pointer-events:none; text-anchor:middle; dominant-baseline:central; fill:var(--ink); }
-.key { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-th { text-align:left; color:var(--ink2); font-weight:500; }
-th, td { padding:4px 4px; border-bottom:1px solid var(--line); }
-td.n, th.n { text-align:right; }
-tbody tr { cursor:pointer; }
-tr.hi { background:var(--line); }
-aside { max-height:calc(100vh - 40px); overflow:auto; }
-#tip { position:fixed; display:none; pointer-events:none; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 12px; box-shadow:0 4px 16px #0003; max-width:280px; }
+*, *::before, *::after { box-sizing:border-box; }
+html { color-scheme:dark; }
+body { margin:0; font:500 15px/1.4 var(--font-text); background:var(--surface); color:var(--ink); }
+body.playing { overflow:hidden; }
+h1, h2 { margin:0; font-family:var(--font-display); font-style:italic; font-weight:900; text-transform:uppercase; }
+h2 { font-size:clamp(32px,3.4vw,52px); line-height:1; }
+button, select { font:600 14px var(--font-text); color:var(--ink); background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:8px 18px; cursor:pointer; }
+button:hover { border-color:var(--periwinkle); }
+:focus-visible { outline:3px solid var(--ice); outline-offset:3px; }
+input[type=range] { accent-color:var(--periwinkle); }
 
-#start { max-width:640px; margin:auto; padding:32px 24px; }
+/* ---- start screen ---- */
+#intro { position:relative; height:100vh; min-height:560px; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; isolation:isolate; }
+#intro > canvas, #stage > canvas { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+.corner { position:absolute; top:20px; right:24px; display:flex; gap:12px; align-items:center; }
+#status:not(:empty) { background:var(--surface); border-radius:999px; padding:4px 12px; }
+.eyebrow { margin:0; font-size:clamp(18px,2.2vw,30px); font-weight:800; background:var(--surface); border-radius:999px; padding:4px 22px; }
+#title { margin:max(26px,4vh) 0; font-size:min(13.5vw,26vh); line-height:1.02; letter-spacing:-.02em; color:var(--surface); white-space:nowrap; padding:0 .12em;
+  text-shadow:0 0 2px var(--ice), 0 0 3px var(--ice), 0 0 7px var(--amber), 0 0 14px var(--olive), 0 0 34px var(--violet); }
+.bigplay { width:clamp(120px,18vh,180px); aspect-ratio:1; flex:none; border:0; padding:0; background:var(--ink); position:relative;
+  box-shadow:0 0 0 8px var(--surface), 0 0 0 12px var(--periwinkle), 0 12px 50px 12px #000a; transition:transform .15s; }
+.bigplay::after { content:""; position:absolute; inset:28% 22% 28% 32%; background:var(--surface); clip-path:polygon(0 0,100% 50%,0 100%); }
+.bigplay:hover { transform:scale(1.07); }
+#story { margin:0 0 3.5vh; }
+#slide .bigplay { margin:6vh 0; }
+.scope { margin:0; background:var(--surface); border-radius:999px; padding:4px 16px; color:var(--ink2); }
+
+/* ---- circles ---- */
+.head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 24px; }
+#circles { display:flex; flex-direction:column; height:100%; padding:12px 32px 4px; }
+#when { font:italic 800 clamp(22px,2.2vw,34px) var(--font-display); color:var(--periwinkle); font-variant-numeric:tabular-nums; }
+#svg { flex:1; min-height:0; width:100%; display:block; }
+.row { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; margin-top:12px; }
+.player #month { flex:1; min-width:200px; }
+#play { min-width:96px; background:var(--ink); color:var(--surface); border-color:var(--ink); font-weight:800; }
+.options { color:var(--ink2); font-size:13px; }
+.options label { display:flex; gap:8px; align-items:center; }
+circle { cursor:pointer; }
+circle.hi { stroke:var(--ink); stroke-width:3; }
+#svg text { pointer-events:none; text-anchor:middle; dominant-baseline:central; fill:var(--surface); font-weight:700; }
+#tip { position:fixed; z-index:10; display:none; pointer-events:none; background:var(--surface2); border:1px solid var(--periwinkle); border-radius:14px; padding:10px 14px; box-shadow:0 8px 30px #000a; max-width:280px; }
+#tip b { display:block; font:italic 800 22px var(--font-display); }
+
+/* ---- the story ---- */
+#stage { position:fixed; inset:0; z-index:5; background:var(--surface); overflow:hidden; isolation:isolate; display:flex; flex-direction:column; }
+#stage[hidden] { display:none; }
+#progress { display:flex; gap:5px; padding:7px 24px 0; }
+/* the button is taller than the bar it draws, so that it is easy to hit */
+#progress button { flex:1; min-width:0; height:19px; padding:7px 0; border:0; border-radius:4px; background:none; }
+#progress button::before { content:""; display:block; height:5px; border-radius:3px; background:#f7f5ff40; transition:transform .12s; }
+#progress button.done::before { background:var(--ink); }
+#progress button:hover::before { transform:scaleY(2.2); background:var(--periwinkle); }
+#close { position:absolute; top:30px; right:24px; z-index:2; width:38px; height:38px; padding:0; }
+#slide { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 7vw; cursor:pointer; }
+#slot { flex:1; min-height:0; display:none; }
+#stage.finale #slide { display:none; }
+#stage.finale #slot { display:block; }
+#stage.finale > canvas { opacity:.45; }
+#slot .head { padding-right:64px; }
+#slide.left { display:grid; justify-content:center; align-content:center; justify-items:start; text-align:left; }
+.kicker { font-size:clamp(22px,3vw,42px); font-weight:800; line-height:1.15; }
+#slide .big { width:100%; font:italic 900 min(14vw,22vh)/1 var(--font-display); color:var(--tone); margin:2vh 0 3vh; text-shadow:0 0 40px #000, 0 0 60px color-mix(in srgb, var(--tone) 18%, transparent); padding:0 .08em; }
+#slide ol { list-style:none; margin:3vh 0; padding:0; font:italic 900 min(5.2vw,7.8vh)/1.12 var(--font-display); }
+#slide li span { color:var(--tone); display:inline-block; min-width:1.3em; }
+#slide .sub { font-size:clamp(17px,1.9vw,27px); font-weight:700; text-shadow:0 0 12px #000; }
+#slide > * { animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards; }
+#slide > :nth-child(2) { animation-delay:.12s; }
+#slide > :nth-child(3) { animation-delay:.3s; }
+@keyframes rise { from { opacity:0; transform:translateY(40px); } }
+#slide.sheet { padding:18px 24px 4px; cursor:default; }
+#slide.sheet canvas { flex:1; min-height:0; height:0; aspect-ratio:9/16; max-width:100%; border-radius:var(--radius); box-shadow:0 20px 70px #000c; }
+.foot { position:relative; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 24px 18px; }
+.share { position:absolute; left:50%; translate:-50% 0; display:flex; gap:10px; }
+.share button { font-size:16px; font-weight:800; padding:10px 30px; }
+.share button:disabled { cursor:progress; opacity:.7; }
+#save, #video { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+.foot button, .options label { white-space:nowrap; }
+.foot .options { flex:1; justify-content:center; margin:0; }
+#stage:not(.finale) .options { display:none; }
+@media (prefers-reduced-motion: reduce) { #slide > * { animation:none; } }
+
+#start { max-width:920px; min-height:100vh; margin:auto; padding:40px 24px; font-size:17px;
+  display:flex; flex-direction:column; justify-content:center; }
 #start[hidden], #app[hidden], #update { display:none; }
-#start li { margin:12px 0; }
-#start code { background:var(--line); border-radius:4px; padding:2px 6px; overflow-wrap:anywhere; }
-#drop { border:2px dashed var(--line); border-radius:16px; padding:24px; text-align:center; margin:16px 0; }
-#drop.over { border-color:var(--up); }
-#problem { color:var(--down); white-space:pre-line; }
+/* two soft heat-map glows behind the instructions */
+#start::before { content:""; position:fixed; inset:0; z-index:-1; background:
+  radial-gradient(60vmax 45vmax at 0% 0%, #ffc763 0 8%, #e4ffd0 14%, #557a10 24%, #8fbaff 36%, #3b24a8 50%, transparent 70%),
+  radial-gradient(55vmax 50vmax at 100% 100%, #d6f8ff 0 8%, #a7a0ff 20%, #ff7a68 34%, #556b14 46%, transparent 66%); opacity:.55; }
+#start h1 { font-size:clamp(44px,8vw,72px); line-height:1; margin-bottom:16px; text-shadow:0 0 30px #000; }
+#start .panel { background:#1b1a1ee6; border-radius:var(--radius); padding:8px 28px 20px; }
+#start ol { padding-left:40px; }
+#start li { margin:22px 0; }
+#start code { background:var(--line); border-radius:6px; padding:2px 6px; overflow-wrap:anywhere; font-size:.85em; }
+#start #path { display:inline-block; margin-top:8px; }
+#start #copy { margin-right:6px; }
+#start .sub { color:var(--ink2); }
+#start .small { font-size:13px; }
+#start .small, #problem { text-align:center; }
+#drop { border:2px dashed var(--periwinkle); border-radius:var(--radius); padding:24px; margin:16px 0; position:relative;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:14px; }
+#drop.over { border-color:var(--lime); background:var(--surface2); }
+/* Safari cuts off the words of its own file control, so that one is hidden and a label stands in */
+#files { position:absolute; width:1px; height:1px; opacity:0; }
+#drop label { font:800 16px var(--font-text); background:var(--ink); color:var(--surface); border-radius:999px; padding:12px 26px; cursor:pointer; }
+#files:focus-visible + label { outline:3px solid var(--periwinkle); outline-offset:3px; }
+#chosen { font-size:14px; }
+#problem { color:var(--coral); white-space:pre-line; }
 </style>
 </head>
 <body>
 <div id="start">
   <h1>Your WhatsApp Wrapped</h1>
-  <p>Who were you closest to this year? Your files stay on this Mac: this page is not allowed to send anything anywhere.</p>
+  <div class="panel">
   <p class="sub">You need a Mac with WhatsApp installed.</p>
   <ol>
     <li>Quit WhatsApp (<b>⌘Q</b>), so your latest messages are saved.</li>
     <li><button id="copy">Copy folder path</button> <code id="path">~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared</code></li>
     <li>Click <b>Choose files</b>, press <b>⌘⇧G</b>, paste the path and press Enter.</li>
-    <li>Hold <b>⌘</b> and click these: <code>ChatStorage.sqlite</code> <code>CallHistory.sqlite</code> <code>ContactsV2.sqlite</code>. Also take the files with the same names ending in <code>-wal</code>. Then click Open.</li>
+    <li>Hold <b>⌘</b> and click these: <code>ChatStorage.sqlite</code> <code>ContactsV2.sqlite</code>. Also take the files with the same names ending in <code>-wal</code>. Then click Open.</li>
   </ol>
   <div id="drop">
     <input type="file" id="files" multiple aria-label="WhatsApp database files">
-    <div class="sub">or drag the files here</div>
+    <label for="files">Choose files</label>
+    <span id="chosen" class="sub">No files chosen</span>
   </div>
   <p id="problem" role="alert"></p>
-  <p class="sub">A private project, not made by or affiliated with WhatsApp.</p>
+  <p class="sub small">Your files stay on this Mac: this page is not allowed to send anything anywhere.<br>
+  A private project, not made by or affiliated with WhatsApp.</p>
+  </div>
 </div>
 <div id="app" hidden>
-<header>
-  <h1 id="title">WhatsApp Wrapped</h1>
-  <div class="row">
-    <button id="story">Play my Wrapped</button>
+<section id="intro">
+  <canvas aria-hidden="true"></canvas>
+  <div class="corner">
+    <span id="status" role="status"></span>
     <button id="update" hidden>Update from WhatsApp</button>
-    <span class="sub" id="status" role="status"></span>
   </div>
-  <div class="sub" id="scope"></div>
-  <div id="cards"></div>
-</header>
-<div id="stage" role="dialog" aria-label="Wrapped story" tabindex="-1" hidden></div>
-<main>
-<section>
-  <h2>Your circles</h2>
-  <div class="sub">Circle area = how much contact. One colour per person, the same in every month.</div>
-  <div class="row">
-    <button id="play">Play</button>
-    <input type="range" id="month" min="0" aria-label="Month">
-    <span id="when"></span>
-  </div>
-  <div class="row">
-    <label>Period <select id="window"><option value="1">1 month</option><option value="3" selected>3-month average</option></select></label>
-    <label><input type="range" id="wmin" min="1" max="30" step="1" value="5"> <b id="vmin"></b> call minutes = 1 message</label>
-    <label>Group weight <input type="range" id="wgrp" min="0" max="1" step="0.1" value="0.5"> <b id="vgrp"></b></label>
-  </div>
-  <div class="note" id="note"></div>
-  <svg id="svg" role="img" aria-label="Contacts as circles; the table lists the same values"></svg>
+  <p class="eyebrow">Your WhatsApp</p>
+  <h1 id="title">Wrapped</h1>
+  <button id="story" class="bigplay" aria-label="Play my Wrapped"></button>
+  <p class="scope" id="scope"></p>
 </section>
-<aside>
-  <table>
-    <thead><tr><th>#</th><th>Person</th><th class="n">Score</th><th class="n">Change</th></tr></thead>
-    <tbody id="rank"></tbody>
-  </table>
-</aside>
-</main>
+<div id="stage" role="dialog" aria-modal="true" aria-label="Wrapped story" tabindex="-1" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <div id="progress" role="group" aria-label="Slides"></div>
+  <button id="close" aria-label="Close">✕</button>
+  <div id="slide" aria-live="polite"></div>
+  <div id="slot">
+    <main id="circles">
+      <div class="head">
+        <h2>Your circles</h2>
+        <span id="when"></span>
+      </div>
+      <svg id="svg" role="img" aria-label="Contacts as circles; point at one for its numbers"></svg>
+      <div class="row player">
+        <button id="play">Play</button>
+        <input type="range" id="month" min="0" aria-label="Week">
+      </div>
+    </main>
+  </div>
+  <div class="foot">
+    <button id="back">← Back</button>
+    <div class="row options">
+      <label>Period <select id="window"><option value="1">1 week</option><option value="4" selected>4-week average</option><option value="13">13-week average</option></select></label>
+      <label>Account for groups <input type="range" id="wgrp" min="0" max="1" step="0.1" value="1"> <b id="vgrp"></b></label>
+    </div>
+    <div class="share">
+      <button id="save" hidden>Save image</button>
+      <button id="video" hidden>Save video</button>
+    </div>
+    <button id="next">Next →</button>
+  </div>
+</div>
 <div id="tip"></div>
 </div>
 <script>// Reads WhatsApp's databases inside the browser. No libraries, no network.
@@ -224,12 +311,17 @@ function openDb(main, wal) {
 const APPLE_EPOCH = 978307200, MAX_GROUP_SIZE = 9;
 const CONTENT = new Set([0, 1, 2, 3, 4, 5, 7, 8, 11, 15]);
 
-function analyse(chat, calls, book, today = new Date()) {
+function analyse(chat, book, today = new Date()) {
   const year = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
   const start = new Date(year, 0, 1) / 1000 - APPLE_EPOCH, end = new Date(year + 1, 0, 1) / 1000 - APPLE_EPOCH;
   const local = t => new Date((t + APPLE_EPOCH) * 1000);
   const two = n => String(n).padStart(2, "0");
   const iso = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  // the Monday of that week; 1 January starts a new one, so years don't mix
+  const weekOf = t => {
+    const d = local(t), monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+    return iso(monday.getFullYear() < d.getFullYear() ? new Date(d.getFullYear(), 0, 1) : monday);
+  };
   const bump = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
 
   // saved contacts only; each saved number is its own circle, as two people can share a name
@@ -244,12 +336,12 @@ function analyse(chat, calls, book, today = new Date()) {
     for (const i of [c.ZWHATSAPPID, c.ZLID]) if (i) ids.set(i, key);
   }
 
-  const months = new Map();  // month -> person -> [direct, group in, group out, call min, group call min, calls]
+  const weeks = new Map();  // week -> person -> [direct, group in, group out]
   const add = (date, person, column, n) => {
-    const month = iso(local(date)).slice(0, 7);
-    if (!months.has(month)) months.set(month, new Map());
-    const people = months.get(month);
-    if (!people.has(person)) people.set(person, [0, 0, 0, 0, 0, 0]);
+    const week = weekOf(date);
+    if (!weeks.has(week)) weeks.set(week, new Map());
+    const people = weeks.get(week);
+    if (!people.has(person)) people.set(person, [0, 0, 0]);
     people.get(person)[column] += n;
   };
 
@@ -268,19 +360,48 @@ function analyse(chat, calls, book, today = new Date()) {
     if (!current.length) current = everyone;
     if (current.length >= 2 && current.length <= MAX_GROUP_SIZE) small.set(s.Z_PK, current.map(m => m.ZMEMBERJID));
   }
+  const content = chat.table("ZWAMESSAGE", ["ZCHATSESSION", "ZGROUPMEMBER", "ZMEDIAITEM", "ZISFROMME", "ZMESSAGEDATE", "ZMESSAGETYPE"])
+    .filter(m => CONTENT.has(m.ZMESSAGETYPE));
+
+  // your own entry, if your number is saved as a contact: you are in most of your
+  // group chats, and nothing was ever received from you. You are not one of your own contacts.
+  const heard = new Set(), groupsOf = new Map(), groups = new Set();
+  for (const m of content) {
+    if (m.ZISFROMME) continue;
+    const s = sessions.get(m.ZCHATSESSION);
+    const jid = s && s.ZSESSIONTYPE === 0 ? s.ZCONTACTJID : jidOf.get(m.ZGROUPMEMBER);
+    if (jid) heard.add(ids.get(jid) || jid);
+  }
+  for (const [session, everyone] of members) {
+    if (sessions.get(session)?.ZSESSIONTYPE !== 1) continue;
+    for (const {ZMEMBERJID: jid} of everyone) {
+      if (!jid) continue;
+      const key = ids.get(jid) || jid;
+      if (!groupsOf.has(key)) groupsOf.set(key, new Set());
+      groupsOf.get(key).add(session);
+      groups.add(session);
+    }
+  }
+  const [me] = [...groupsOf].filter(([key]) => !heard.has(key)).sort((a, b) => b[1].size - a[1].size);
+  if (me && me[1].size >= 2 && me[1].size * 2 > groups.size) {
+    names.delete(me[0]);
+    for (const [jid, key] of ids) if (key === me[0]) ids.delete(jid);
+  }
   const voice = new Map(chat.table("ZWAMEDIAITEM", ["Z_PK", "ZMOVIEDURATION"]).map(i => [i.Z_PK, i.ZMOVIEDURATION]));
 
-  const count = {sent:0, received:0, voice_sent:0, voice_sent_sec:0, starts:0, starts_me:0, calls:0, call_sec:0};
+  const count = {sent:0, received:0, voice_sent:0, voice_sent_sec:0, starts:0, starts_me:0};
   const perDay = new Map(), perMonth = new Map(), perHour = new Map(), daysWith = new Map();
   const groupMsgs = new Map(), groupActivity = new Map(), halves = new Map(), delays = new Map();
   const last = new Map(), waiting = new Map();
+  let longest = null;  // your longest voice note
+  let got = null;  // the longest one you got
   const seen = (person, when) => {
     if (!daysWith.has(person)) daysWith.set(person, new Set());
     daysWith.get(person).add(iso(when));
   };
 
-  const messages = chat.table("ZWAMESSAGE", ["ZCHATSESSION", "ZGROUPMEMBER", "ZMEDIAITEM", "ZISFROMME", "ZMESSAGEDATE", "ZMESSAGETYPE"])
-    .filter(m => CONTENT.has(m.ZMESSAGETYPE) && m.ZMESSAGEDATE >= start && m.ZMESSAGEDATE < end)
+  const messages = content
+    .filter(m => m.ZMESSAGEDATE >= start && m.ZMESSAGEDATE < end)
     .sort((a, b) => a.ZMESSAGEDATE - b.ZMESSAGEDATE);
   for (const m of messages) {
     const session = sessions.get(m.ZCHATSESSION);
@@ -301,7 +422,19 @@ function analyse(chat, calls, book, today = new Date()) {
     bump(perMonth, when.getMonth() + 1);
     if (mine) {
       bump(perHour, when.getHours());
-      if (m.ZMESSAGETYPE === 3) { count.voice_sent++; count.voice_sent_sec += voice.get(m.ZMEDIAITEM) || 0; }
+      if (m.ZMESSAGETYPE === 3) {
+        const seconds = voice.get(m.ZMEDIAITEM) || 0;
+        count.voice_sent++;
+        count.voice_sent_sec += seconds;
+        if (seconds > (longest?.raw || 0))
+          longest = {raw: seconds, seconds: Math.round(seconds), date: iso(when),
+            person: direct ? person : null, group: direct ? null : session.ZPARTNERNAME};
+      }
+    } else if (m.ZMESSAGETYPE === 3) {
+      const seconds = voice.get(m.ZMEDIAITEM) || 0;
+      if (seconds > (got?.raw || 0))
+        got = {raw: seconds, seconds: Math.round(seconds), date: iso(when),
+          person, group: direct ? null : session.ZPARTNERNAME};
     }
     if (person && !mine) {
       if (!halves.has(person)) halves.set(person, [0, 0]);
@@ -320,30 +453,6 @@ function analyse(chat, calls, book, today = new Date()) {
     }
   }
 
-  const participants = new Map();
-  for (const p of calls.table("ZWACDCALLEVENTPARTICIPANT", ["Z1PARTICIPANTS", "ZJIDSTRING", "ZOUTCOME"])) {
-    if (!participants.has(p.Z1PARTICIPANTS)) participants.set(p.Z1PARTICIPANTS, []);
-    participants.get(p.Z1PARTICIPANTS).push(p);
-  }
-  let longest = null, firstCall = null;
-  for (const call of calls.table("ZWACDCALLEVENT", ["Z_PK", "ZDATE", "ZDURATION", "ZGROUPJIDSTRING"])) {
-    const date = call.ZDATE, seconds = call.ZDURATION;
-    firstCall = firstCall === null ? date : Math.min(firstCall, date);
-    if (!(seconds > 0)) continue;
-    const others = participants.get(call.Z_PK) || [], isGroup = others.length > 1 || !!call.ZGROUPJIDSTRING;
-    if (others.length + 1 > MAX_GROUP_SIZE) continue;
-    const joined = others.filter(o => !(isGroup && o.ZOUTCOME !== 0)).map(o => o.ZJIDSTRING);
-    const known = [...new Set(joined.filter(j => ids.has(j)).map(j => ids.get(j)))];
-    if (!known.length) continue;
-    for (const person of known) { add(date, person, isGroup ? 4 : 3, seconds / 60); add(date, person, 5, 1); }
-    if (date < start || date >= end) continue;
-    count.calls++;
-    count.call_sec += seconds;
-    for (const person of known) seen(person, local(date));
-    if (!longest || seconds > longest.seconds) longest = {seconds, date: iso(local(date)), group: isGroup,
-      people: known, others: joined.filter(j => !ids.has(j)).length};
-  }
-
   let streak = null;
   for (const [person, days] of daysWith) {
     let run = 0, previous = null;
@@ -360,34 +469,31 @@ function analyse(chat, calls, book, today = new Date()) {
     .map(([p, d]) => [p, -d.sort((a, b) => a - b)[Math.floor(d.length / 2)]]));
   const fastest = top(replies), group = top(groupActivity), day = top(perDay);
   for (const k of Object.keys(count)) count[k] = Math.round(count[k]);
+  for (const v of [longest, got]) if (v) delete v.raw;
 
   // the year from January (or the first month with data) to today
   const through = today.getFullYear() > year ? `${year}-12-31` : iso(today);
-  const inYear = [...months.keys()].filter(m => m.startsWith(`${year}-`)).sort();
+  const inYear = [...weeks.keys()].filter(w => w.startsWith(`${year}-`)).sort();
   const timeline = [];
-  for (let m = +(inYear[0] || `${year}-01`).slice(5); m <= +through.slice(5, 7); m++) timeline.push(`${year}-${two(m)}`);
+  for (let d = new Date((inYear[0] || `${year}-01-01`) + "T00:00"); iso(d) <= through; d.setDate(d.getDate() + 7 - (d.getDay() + 6) % 7))
+    timeline.push(iso(d));
   const people = [];
   for (const [id, name] of names) {
-    const series = timeline.map(m => (months.get(m)?.get(id) || [0, 0, 0, 0, 0, 0]).map(v => Math.round(v * 100) / 100));
+    const series = timeline.map(m => (weeks.get(m)?.get(id) || [0, 0, 0]).map(v => Math.round(v * 100) / 100));
     if (series.some(row => row.some(v => v))) people.push({id, name, m: series});
   }
-  const nameCount = new Map();  // tell shared names apart: "Name", "Name (2)"
-  for (const p of people) {
-    const n = (nameCount.get(p.name.toLowerCase()) || 0) + 1;
-    nameCount.set(p.name.toLowerCase(), n);
-    if (n > 1) p.name += ` (${n})`;
-  }
   return {
-    year, through, months: timeline, people,
-    callsFrom: firstCall === null ? null : iso(local(firstCall)).slice(0, 7),
-    wrapped: {...count, day, month: top(perMonth), hour: top(perHour), longest, streak,
+    year, through, weeks: timeline, people,
+    wrapped: {...count, day, month: top(perMonth), hour: top(perHour), streak,
       groupTalker: top(groupMsgs),
       group: group && {name: sessions.get(group[0]).ZPARTNERNAME, messages: group[1]},
+      voice_longest: longest,
+      voice_longest_received: got,
       riser: top(rise), fastest: fastest && [fastest[0], -fastest[1]]}
   };
 }
 
-const NEEDED = ["ChatStorage.sqlite", "CallHistory.sqlite", "ContactsV2.sqlite"];
+const NEEDED = ["ChatStorage.sqlite", "ContactsV2.sqlite"];
 if (typeof module !== "undefined") module.exports = {openDb, analyse, NEEDED};
 </script>
 <script>
@@ -396,98 +502,99 @@ const TOP = 40;
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const slider = $("month"), svg = $("svg"), tip = $("tip");
-slider.max = DATA.months.length - 1;
+slider.max = DATA.weeks.length - 1;
 slider.value = slider.max;
 const nodes = new Map();
 // a fixed colour per person; the golden angle keeps the closest people furthest apart
-const total = p => p.m.reduce((sum, r) => sum + r[0] + r[1] + r[2] + r[3] + r[4], 0);
+const total = p => p.m.reduce((sum, r) => sum + r[0] + r[1] + r[2], 0);
 const hue = new Map([...DATA.people].sort((a, b) => total(b) - total(a)).map((p, i) => [p.id, (250 + i * 137.508) % 360]));
-const colour = id => `oklch(var(--dot) 0.12 ${hue.get(id).toFixed(1)})`;
+// people who share a name get opposite colours
+const named = new Map();
+for (const [id] of hue) {
+  const name = DATA.people.find(p => p.id === id).name.toLowerCase(), seen = named.get(name) || [];
+  if (seen.length) hue.set(id, (hue.get(seen[0]) + 180 / seen.length) % 360);
+  named.set(name, [...seen, id]);
+}
+// each circle: the same colour, lit from the top left
+const shades = h => [[0, `oklch(0.95 0.08 ${h})`], [.45, `oklch(0.79 0.17 ${h})`], [1, `oklch(0.64 0.2 ${(+h + 30) % 360})`]];
+const defs = document.createElementNS(NS, "defs");
+function paint(id) {
+  const g = document.createElementNS(NS, "radialGradient"), h = hue.get(id).toFixed(1);
+  g.id = "g" + [...hue.keys()].indexOf(id);
+  g.setAttribute("cx", ".32"); g.setAttribute("cy", ".28"); g.setAttribute("r", ".85");
+  for (const [at, value] of shades(h)) {
+    const stop = document.createElementNS(NS, "stop");
+    stop.setAttribute("offset", at); stop.style.stopColor = value;
+    g.append(stop);
+  }
+  defs.append(g);
+  return `url(#${g.id})`;
+}
+svg.append(defs);
 let current = [], hover = null, timer = null;
 
-const label = m => new Date(m + "-15").toLocaleDateString("en", {month:"long", year:"numeric"});
-const settings = () => ({win:+$("window").value, wmin:+$("wmin").value, wgrp:+$("wgrp").value});
+const label = w => "Week of " + new Date(w + "T12:00").toLocaleDateString("en", {day:"numeric", month:"long", year:"numeric"});
+// smallest weekly score that still gets a circle (about one message a month)
+const MIN = .25;
+const settings = () => ({win:+$("window").value, wgrp:+$("wgrp").value});
 
-// average monthly score and raw parts over the window ending at month i
+// average weekly score and raw parts over the window ending at week i
 function at(p, i, s) {
   const from = Math.max(0, i - s.win + 1), n = i - from + 1;
-  const parts = [0,0,0,0,0,0];
+  const parts = [0,0,0];
   for (let k = from; k <= i; k++) p.m[k].forEach((v, j) => parts[j] += v / n);
-  const [direct, gin, gout, cmin, gcmin] = parts;
-  return {score: direct + s.wgrp * (gin + gout) + (cmin + gcmin) / s.wmin, parts};
+  const [direct, gin, gout] = parts;
+  return {score: direct + s.wgrp * (gin + gout), parts};
 }
-// largest score of anyone in any period: one fixed scale, so growth is visible
-function maxScore(s) {
-  let max = 1;
-  for (const p of DATA.people) for (let i = 0; i < DATA.months.length; i++) max = Math.max(max, at(p, i, s).score);
-  return max;
+// one fixed scale for all weeks, so growth is visible: the fullest week fills the frame,
+// and nobody's circle gets bigger than the frame allows
+function scale(s, width, height) {
+  let one = 1, all = 1;
+  for (let i = 0; i < DATA.weeks.length; i++) {
+    const scores = DATA.people.map(p => at(p, i, s).score).filter(v => v >= MIN).sort((a, b) => b - a).slice(0, TOP);
+    one = Math.max(one, scores[0] || 0);
+    all = Math.max(all, scores.reduce((sum, v) => sum + v, 0));
+  }
+  return Math.min(Math.sqrt(.45 * width * height / (Math.PI * all)), .36 * Math.min(width, height) / Math.sqrt(one));
 }
+// who gets a circle in week i, biggest first
+const leaders = (i, s) => DATA.people.map(p => ({p, ...at(p, i, s)}))
+  .filter(d => d.score >= MIN).sort((a, b) => b.score - a.score).slice(0, TOP);
+// where a new circle appears
+const spawn = (n, width, height) => ({x: width/2 + (30 + 12*n) * Math.cos(n * 2.4), y: height/2 + (30 + 12*n) * Math.sin(n * 2.4), r: 0});
 function change(now, before) {
   if (before === null) return {cls:"same", text:"–"};
-  if (before < 1) return {cls: now >= 1 ? "up" : "same", text: now >= 1 ? "new" : "–"};
+  if (before < MIN) return {cls: now >= MIN ? "up" : "same", text: now >= MIN ? "new" : "–"};
   const d = now / before - 1;
   return {cls: d > .2 ? "up" : d < -.2 ? "down" : "same", text:(d >= 0 ? "+" : "") + Math.round(d * 100) + "%"};
 }
 
 function update() {
   const s = settings(), i = +slider.value;
-  $("vmin").textContent = s.wmin;
   $("vgrp").textContent = s.wgrp;
-  $("when").textContent = label(DATA.months[i]);
+  $("when").textContent = label(DATA.weeks[i]);
   const prev = i - s.win;
-  current = DATA.people.map(p => {
-    const now = at(p, i, s);
-    const before = prev >= 0 ? at(p, prev, s).score : null;
-    return {p, ...now, ch: change(now.score, before)};
-  }).filter(d => d.score >= 1).sort((a, b) => b.score - a.score).slice(0, TOP);
-
-  const notes = [];
-  if (DATA.callsFrom && DATA.months[Math.max(0, prev - s.win + 1)] < DATA.callsFrom)
-    notes.push(`Call history only starts ${label(DATA.callsFrom)}, so comparisons around then are skewed.`);
-  if (i === DATA.months.length - 1) notes.push(`This month counts up to ${DATA.through}.`);
-  $("note").textContent = notes.join(" ");
+  current = leaders(i, s).map(d => ({...d, ch: change(d.score, prev >= 0 ? at(d.p, prev, s).score : null)}));
 
   const {width, height} = svg.getBoundingClientRect();
-  // biggest circle stays a readable fraction of the canvas
-  const rmax = Math.min(width, height) * .2, k = rmax / Math.sqrt(maxScore(s));
+  const k = scale(s, width, height);
   const seen = new Set();
   current.forEach((d, n) => {
     let node = nodes.get(d.p.id);
     if (!node) {
-      const angle = n * 2.4, dist = 30 + 12 * n;
-      node = {x: width/2 + dist*Math.cos(angle), y: height/2 + dist*Math.sin(angle), r: 0,
-              c: document.createElementNS(NS, "circle"), t: document.createElementNS(NS, "text")};
+      node = {...spawn(n, width, height), c: document.createElementNS(NS, "circle"), t: document.createElementNS(NS, "text")};
       node.c.addEventListener("mousemove", e => show(d.p.id, e));
       node.c.addEventListener("mouseleave", hide);
+      node.c.style.fill = paint(d.p.id);
       svg.append(node.c, node.t);
       nodes.set(d.p.id, node);
     }
     node.target = k * Math.sqrt(d.score);
     node.name = d.p.name;
-    node.c.style.fill = colour(d.p.id);
     seen.add(d.p.id);
   });
   for (const [id, node] of nodes) if (!seen.has(id)) node.target = 0;
 
-  $("rank").replaceChildren(...current.map((d, n) => {
-    const tr = document.createElement("tr");
-    [n + 1, d.p.name, Math.round(d.score), d.ch.text].forEach((v, j) => {
-      const td = document.createElement("td");
-      td.textContent = v;
-      if (j > 1) td.className = "n";
-      if (j === 1) {
-        const dot = document.createElement("i");
-        dot.className = "key";
-        dot.style.background = colour(d.p.id);
-        td.prepend(dot);
-      }
-      tr.append(td);
-    });
-    tr.dataset.id = d.p.id;
-    tr.onmouseenter = () => highlight(d.p.id);
-    tr.onmouseleave = () => highlight(null);
-    return tr;
-  }));
   highlight(hover);
   run();
 }
@@ -495,17 +602,15 @@ function update() {
 function highlight(id) {
   hover = id;
   for (const [key, node] of nodes) node.c.classList.toggle("hi", key === id);
-  for (const tr of $("rank").children) tr.classList.toggle("hi", tr.dataset.id === id);
 }
 function show(id, e) {
   const d = current.find(x => x.p.id === id);
   if (!d) return;
   highlight(id);
-  const [direct, gin, gout, cmin, gcmin, calls] = d.parts.map(v => Math.round(v * 10) / 10);
-  const lines = [d.p.name, `Score ${Math.round(d.score)} (${d.ch.text})`, `${direct} direct messages`,
-    `${gin} group messages from them`, `${gout} your group messages (share)`,
-    `${cmin} min 1:1 calls`, `${gcmin} min group calls`, `${calls} calls`];
-  if (settings().win > 1) lines.push("Per month, averaged");
+  const [direct, gin, gout] = d.parts.map(v => Math.round(v * 10) / 10);
+  const lines = [d.p.name, `Score ${Math.round(d.score * 10) / 10} per week (${d.ch.text})`, `${direct} direct messages`,
+    `${gin} group messages from them`, `${gout} your group messages (share)`];
+  if (settings().win > 1) lines.push("Per week, averaged");
   tip.replaceChildren(...lines.map((t, n) => {
     const el = document.createElement(n ? "div" : "b"); el.textContent = t; return el;
   }));
@@ -517,12 +622,10 @@ function hide() { tip.style.display = "none"; highlight(null); }
 
 // small force layout: pull to the middle, push overlapping circles apart
 let frames = 0, running = false;
-function step() {
-  const {width, height} = svg.getBoundingClientRect();
-  const list = [...nodes.values()];
+function relax(list, width, height) {
   for (const a of list) {
     a.r += (a.target - a.r) * .1;
-    a.x += (width/2 - a.x) * .012;
+    a.x += (width/2 - a.x) * .012 * Math.max(1, height / width);
     a.y += (height/2 - a.y) * .012 * Math.max(1, width / height);
   }
   for (let pass = 0; pass < 3; pass++)
@@ -537,10 +640,24 @@ function step() {
         b.x += dx/dist * gap * wb; b.y += dy/dist * gap * wb;
       }
   for (const a of list) {
+    a.x = Math.max(a.r, Math.min(width - a.r, a.x));
+    a.y = Math.max(a.r, Math.min(height - a.r, a.y));
+  }
+}
+// the first name inside a circle, if it fits
+function caption(name, r, smallest, largest) {
+  const first = name.split(" ")[0], size = Math.min(largest, r * .42);
+  return [size >= smallest && first.length * size * .58 < r * 1.85 ? first : "", size];
+}
+function step() {
+  const {width, height} = svg.getBoundingClientRect();
+  if (!width) return;  // the circles are not on screen
+  const list = [...nodes.values()];
+  relax(list, width, height);
+  for (const a of list) {
     a.c.setAttribute("cx", a.x); a.c.setAttribute("cy", a.y); a.c.setAttribute("r", Math.max(0, a.r));
-    const first = a.name.split(" ")[0] + (a.name.match(/ \(\d+\)$/)?.[0] || ""), size = Math.min(16, a.r * .42);
-    const fits = size >= 9 && first.length * size * .58 < a.r * 1.85;
-    a.t.textContent = fits ? first : "";
+    const [first, size] = caption(a.name, a.r, 9, 26);
+    a.t.textContent = first;
     a.t.setAttribute("x", a.x); a.t.setAttribute("y", a.y); a.t.style.fontSize = size + "px";
   }
 }
@@ -551,9 +668,15 @@ function run() {
   (function loop() { step(); if (--frames > 0) requestAnimationFrame(loop); else running = false; })();
 }
 
+// forget the circles, so they grow again wherever the graphic now is
+function reset() {
+  nodes.clear();
+  defs.replaceChildren();
+  svg.replaceChildren(defs);
+}
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
-$("play").onclick = () => {
-  if (timer) return stop();
+function play() {
+  stop();
   if (+slider.value >= +slider.max) slider.value = 0;
   $("play").textContent = "Pause";
   update();
@@ -561,11 +684,12 @@ $("play").onclick = () => {
     if (+slider.value >= +slider.max) return stop();
     slider.value = +slider.value + 1;
     update();
-  }, 1400);
-};
+  }, 500);
+}
+$("play").onclick = () => timer ? stop() : play();
 slider.oninput = () => { stop(); update(); };
-for (const id of ["window", "wmin", "wgrp"]) $(id).oninput = () => { update(); wrapped(); };
-addEventListener("resize", update);
+for (const id of ["window", "wgrp"]) $(id).oninput = () => { update(); wrapped(); };
+addEventListener("resize", () => { if ($("stage").classList.contains("finale")) update(); });
 // updating needs the local app (Start My Circles), not the plain file
 if (["127.0.0.1", "localhost"].includes(location.hostname)) $("update").hidden = false;
 $("update").onclick = async () => {
@@ -586,79 +710,417 @@ const W = DATA.wrapped;
 const who = id => (DATA.people.find(p => p.id === id) || {name:"someone"}).name;
 const num = n => Math.round(n).toLocaleString("en");
 const day = iso => new Date(iso + "T12:00").toLocaleDateString("en", {day:"numeric", month:"long"});
+const clock = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 const span = sec => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-const COLORS = ["#1f5fb4","#0f6e4c","#6d38a8","#a8323e","#8a5200","#0d6b78","#9b2f6f","#3d4a9e"];
 let cards = [], at_card = 0;
 
 function ranking() {
   const s = settings();
   return DATA.people.map(p => {
     let score = 0;
-    for (const [direct, gin, gout, cmin, gcmin] of p.m) score += direct + s.wgrp * (gin + gout) + (cmin + gcmin) / s.wmin;
+    for (const [direct, gin, gout] of p.m) score += direct + s.wgrp * (gin + gout);
     return {p, score};
   }).filter(d => d.score >= 1).sort((a, b) => b.score - a.score);
 }
 function wrapped() {
-  const top = ranking(), L = W.longest;
+  const top = ranking();
   cards = [];
-  const add = (kicker, big, sub) => cards.push({kicker, big, sub});
+  // tile is the short form for the summary picture at the end
+  const add = (kicker, big, sub, tile) => cards.push({kicker, big, sub, tile});
+  const hour = W.hour && `${String(W.hour[0]).padStart(2, "0")}:00`;
+  const first = W.starts && `${Math.round(100 * W.starts_me / W.starts)}% you`;
   add(`Your ${DATA.year} on WhatsApp`, `${num(W.sent + W.received)} messages`, `${num(W.sent)} sent, ${num(W.received)} received`);
   if (top.length) {
     add("Your number one", top[0].p.name, `You were in touch with ${top.length} people this year`);
-    add("Your top five", top.slice(0, 5).map(d => d.p.name), "Messages and calls together");
+    add("Your top five", top.slice(0, 5).map(d => d.p.name), "By messages");
   }
-  if (L) {
-    const names = L.people.map(who).join(", ") + (L.others ? ` + ${L.others} more` : "");
-    add(L.group ? "Longest call (a group call)" : "Longest call", span(L.seconds), `With ${names} on ${day(L.date)}`);
+  if (W.groupTalker) add("Chattiest in your groups", who(W.groupTalker[0]), `${num(W.groupTalker[1])} messages in your small groups`, ["Chattiest in groups", who(W.groupTalker[0])]);
+  if (W.group) add("Your top group", W.group.name, `${num(W.group.messages)} messages`, ["Top group", W.group.name]);
+  if (W.streak) add("Longest streak", `${W.streak.days} days in a row`, `With ${who(W.streak.person)}, until ${day(W.streak.until)}`, ["Longest streak", `${W.streak.days} days`]);
+  if (W.day) add("Your busiest day", day(W.day[0]), `${num(W.day[1])} messages in one day`, ["Busiest day", day(W.day[0])]);
+  if (W.hour) add("Your prime time", hour, `The hour you send the most: ${num(W.hour[1])} messages`, ["Prime time", hour]);
+  if (W.voice_sent) add("Voice notes you sent", num(W.voice_sent), `${span(W.voice_sent_sec)} of you talking`, ["Voice notes sent", num(W.voice_sent)]);
+  const voice = W.voice_longest;
+  if (voice) {
+    const to = voice.person ? who(voice.person) : voice.group;
+    add("Your longest voice note", clock(voice.seconds), `To ${to}, on ${day(voice.date)}`);
   }
-  if (W.calls) add("Time on the phone", span(W.call_sec), `${num(W.calls)} answered calls`);
-  if (W.groupTalker) add("Chattiest in your groups", who(W.groupTalker[0]), `${num(W.groupTalker[1])} messages in your small groups`);
-  if (W.group) add("Your top group", W.group.name, `${num(W.group.messages)} messages`);
-  if (W.streak) add("Longest streak", `${W.streak.days} days in a row`, `With ${who(W.streak.person)}, until ${day(W.streak.until)}`);
-  if (W.day) add("Your busiest day", day(W.day[0]), `${num(W.day[1])} messages in one day`);
-  if (W.hour) add("Your prime time", `${String(W.hour[0]).padStart(2, "0")}:00`, `The hour you send the most: ${num(W.hour[1])} messages`);
-  if (W.voice_sent) add("Voice notes you sent", num(W.voice_sent), `${span(W.voice_sent_sec)} of you talking`);
-  if (W.fastest) add("You reply fastest to", who(W.fastest[0]), `Typically within ${span(Math.max(W.fastest[1], 60))}`);
-  if (W.starts) add("Who makes the first move", `${Math.round(100 * W.starts_me / W.starts)}% you`, `Of ${num(W.starts)} one-to-one conversations`);
-  if (W.riser) add("On the rise", who(W.riser[0]), `${num(W.riser[1])} more messages to you after June than before`);
-  $("cards").replaceChildren(...cards.map(card));
+  const got = W.voice_longest_received;
+  if (got) add("Longest voice note you got", clock(got.seconds),
+    `From ${who(got.person)}${got.group ? ` in ${got.group}` : ""}, on ${day(got.date)}`);
+  if (W.fastest) add("You reply fastest to", who(W.fastest[0]), `Typically within ${span(Math.max(W.fastest[1], 60))}`, ["Fastest reply to", who(W.fastest[0])]);
+  if (W.starts) add("Who makes the first move", first, `Of ${num(W.starts)} one-to-one conversations`, ["First move", first]);
+  if (W.riser) add("On the rise", who(W.riser[0]), `${num(W.riser[1])} more messages to you after June than before`, ["On the rise", who(W.riser[0])]);
 }
-function card(c, i) {
-  const el = document.createElement("div");
-  el.className = "card";
-  el.style.background = COLORS[i % COLORS.length];
-  const part = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
-  let big = part("div", c.big, "big");
-  if (Array.isArray(c.big)) { big = part("ol", ""); big.append(...c.big.map(n => part("li", n))); }
-  el.append(part("div", c.kicker), big, part("div", c.sub));
-  return el;
+const part = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+function big(c) {
+  if (!Array.isArray(c.big)) return part("div", c.big, "big");
+  const list = part("ol", "");
+  list.append(...c.big.map(n => part("li", n)));
+  return list;
 }
-const stage = $("stage");
+
+// ---- moving heat-map backgrounds, drawn here so that no image files are needed ----
+const BASE = "#1b1a1e";
+function ramp(stops) {
+  const rgb = stops.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+  const table = new Float32Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const at = i / 255 * (rgb.length - 1), k = Math.min(Math.floor(at), rgb.length - 2), f = at - k;
+    for (let j = 0; j < 3; j++) table[i * 3 + j] = rgb[k][j] + (rgb[k + 1][j] - rgb[k][j]) * f;
+  }
+  return table;
+}
+// every slide uses the same colour rings; only the centre colour moves a step
+const family = centre => ramp([BASE, BASE, "#3b24a8", "#8fbaff", "#d6f8ff", "#557a10", "#e4ffd0", centre, centre]);
+const CENTRES = ["#ffc763", "#ffb46c", "#ff9a74", "#ff8f90", "#ff9a74", "#ffb46c"];
+const NIGHT = ramp([BASE, BASE, "#2a1b66", "#3b24a8", "#6a55e0"]);  // quiet, behind the circles
+// a blob is [x, y, width, height], in parts of the picture
+const INTRO = {calm: 0, blobs: [[.06, .42, .27, .44], [.27, .8, .23, .36], [.72, .14, .34, .38], [.96, .34, .21, .4], [.78, .88, .15, .26]]};
+const CARD = [[.03, .14, .36, .58], [.2, .0, .27, .38], [.97, .88, .39, .6], [.79, 1.02, .25, .38], [1.02, .1, .17, .28]];
+// each slide nudges the same shapes a little
+const nudged = n => ({calm: 1, blobs: CARD.map(([x, y, w, h], j) =>
+  [x + Math.sin(n * 1.3 + j * 2.1) * .07, y + Math.cos(n * 1.1 + j * 1.6) * .09, w, h])});
+// random light and dark dots, one per screen point
+function speckles() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 256;
+  const pen = tile.getContext("2d"), image = pen.createImageData(256, 256);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const grey = 128 + (Math.random() - .5) * 64;
+    image.data.set([grey, grey, grey, 255], i);
+  }
+  pen.putImageData(image, 0, 0);
+  return tile;
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+// WIDE x HIGH is the small picture the colours are worked out on; it is then enlarged with fine grain on top
+function heatmap(canvas, scene, palette, WIDE = 400, HIGH = 250, grainy = true) {
+  const small = document.createElement("canvas");
+  small.width = WIDE; small.height = HIGH;
+  const pen = small.getContext("2d"), image = pen.createImageData(WIDE, HIGH), px = image.data;
+  const ctx = canvas.getContext("2d"), grain = ctx.createPattern(speckles(), "repeat");
+  const shiftX = new Float32Array(HIGH), shiftY = new Float32Array(WIDE);
+  let goal = scene, want = palette, calm = goal.calm;
+  const blobs = goal.blobs.map(b => [...b]), colours = Float32Array.from(want);
+  return {
+    set(nextScene, nextPalette) { goal = nextScene; want = nextPalette; },
+    draw(seconds) {
+      const ease = still.matches ? 1 : .045, t = still.matches ? 0 : seconds;
+      calm += (goal.calm - calm) * ease;
+      for (let i = 0; i < colours.length; i++) colours[i] += (want[i] - colours[i]) * ease;
+      const list = blobs.map((b, n) => {
+        for (let j = 0; j < 4; j++) b[j] += (goal.blobs[n][j] - b[j]) * ease;
+        return [(b[0] + Math.sin(t * .23 + n * 2) * .07) * WIDE, (b[1] + Math.cos(t * .31 + n * 3) * .09) * HIGH,
+          1 / (b[2] * WIDE), 1 / (b[3] * HIGH)];
+      });
+      // the wavy shifts make round blobs flow
+      for (let y = 0; y < HIGH; y++) shiftX[y] = Math.sin(y * .034 + t * .45) * 22;
+      for (let x = 0; x < WIDE; x++) shiftY[x] = Math.cos(x * .027 + t * .37) * 20;
+      for (let y = 0, i = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++, i++) {
+        const sx = x + shiftX[y], sy = y + shiftY[x];
+        let v = 0;
+        for (let n = 0; n < list.length; n++) {
+          const b = list[n], dx = (sx - b[0]) * b[2], dy = (sy - b[1]) * b[3], d = 1 - dx * dx - dy * dy;
+          if (d > 0) v += d * d;
+        }
+        // keep the middle dark where words go
+        const ex = x / WIDE * 2 - 1, ey = y / HIGH * 2 - 1, edge = Math.min(1, Math.max(0, (ex * ex * .8 + ey * ey - .2) / .7));
+        v *= 1 - calm * (1 - edge);
+        const c = (v < 1 ? v * 255 | 0 : 255) * 3;
+        px[i * 4] = colours[c];
+        px[i * 4 + 1] = colours[c + 1];
+        px[i * 4 + 2] = colours[c + 2];
+        px[i * 4 + 3] = 255;
+      }
+      pen.putImageData(image, 0, 0);
+      // a canvas that is not on screen keeps the size it was given
+      const width = canvas.clientWidth || canvas.width, height = canvas.clientHeight || canvas.height;
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      ctx.drawImage(small, 0, 0, width, height);
+      if (!grainy) return;
+      ctx.globalCompositeOperation = "overlay";
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  };
+}
+// ---- the story: one number at a time, then the circles ----
+const stage = $("stage"), intro = $("intro");
+const TONES = ["--periwinkle", "--coral", "--amber", "--lime", "--ice", "--pink"];
+const behind = {intro: heatmap(intro.querySelector("canvas"), INTRO, family(CENTRES[0])),
+                stage: heatmap(stage.querySelector("canvas"), nudged(0), family(CENTRES[0]))};
+let drawn = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (now - drawn < 33) return;
+  drawn = now;
+  (stage.hidden ? behind.intro : behind.stage).draw(now / 1000);
+}
+requestAnimationFrame(animate);
+
+// shrink long names until they fit
+function fit(el) {
+  el.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (size > 28 && (el.scrollWidth > el.clientWidth || el.offsetHeight > innerHeight * .46)) {
+    size *= .92;
+    el.style.fontSize = size + "px";
+  }
+}
+// the two cards to share are drawn on a canvas, so that they are saved exactly as shown
+const SHEET = {calm: 1, blobs: [[1.07, .03, .62, .2], [-.1, -.02, .4, .12], [-.14, 1.04, .52, .12], [1.12, .9, .4, .18]]};
+const theme = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+// one line of words: made smaller, then cut off, if it is too wide
+function write(pen, words, x, y, size, face, colour, width = 920) {
+  const [weight, family] = face === "display" ? ["italic 900", theme("font-display")] : ["700", theme("font-text")];
+  const set = n => pen.font = `${weight} ${n}px ${family}`;
+  let n = size, text = String(words);
+  for (set(n); n > size * .65 && pen.measureText(text).width > width; set(n -= 2));
+  for (const letters = Array.from(text); letters.length > 1 && pen.measureText(text).width > width; text = letters.join("").trimEnd() + "…") letters.pop();
+  pen.shadowColor = "#000d"; pen.shadowBlur = 22;
+  pen.fillStyle = theme(colour);
+  pen.fillText(text, x, y);
+  pen.shadowColor = "transparent";
+}
+// what both cards share: background, heading and dates
+function blank(label, grainy) {
+  const paper = document.createElement("canvas");
+  paper.width = 1080; paper.height = 1920;
+  paper.setAttribute("role", "img");
+  paper.setAttribute("aria-label", label);
+  heatmap(paper, SHEET, family(CENTRES[0]), 270, 480, grainy).draw(0);
+  const pen = paper.getContext("2d");
+  write(pen, "YOUR WHATSAPP", 80, 128, 34, "text", "ink2");
+  write(pen, `WRAPPED ${DATA.year}`, 76, 272, 166, "display", "ink");
+  write(pen, `January 1 to ${day(DATA.through)}`, 80, 1862, 30, "text", "ink2");
+  return paper;
+}
+// the year in numbers
+function sheet() {
+  const paper = blank("Summary of your year", true), pen = paper.getContext("2d");
+  const top = ranking();
+  if (top.length) write(pen, `Top five of ${top.length} people`, 80, 372, 36, "text", "coral");
+  top.slice(0, 5).forEach((d, n) => {
+    write(pen, n + 1, 80, 456 + n * 84, 72, "display", "coral");
+    write(pen, d.p.name, 148, 456 + n * 84, 72, "display", "ink", 852);
+  });
+  write(pen, num(W.sent + W.received), 76, 990, 170, "display", "amber");
+  write(pen, `messages: ${num(W.sent)} sent, ${num(W.received)} received`, 80, 1048, 36, "text", "ink");
+  const tones = ["periwinkle", "coral", "amber", "lime", "ice", "pink"];
+  cards.filter(c => c.tile).forEach(({tile: [name, value]}, n, tiles) => {
+    const x = 80 + (n % 2) * 480, y = 1144 + Math.floor(n / 2) * 136;
+    const width = n % 2 === 0 && n === tiles.length - 1 ? 920 : 440;  // alone in its row
+    write(pen, name, x, y, 30, "text", tones[n % tones.length], width);
+    write(pen, value, x, y + 64, 60, "display", "ink", width);
+  });
+  return paper;
+}
+
+// the circles as a film: where every circle is, 30 times a second
+const PER_WEEK = 6, HOLD = 60, FIELD = {x: 60, y: 500, width: 960, height: 1300};
+function film() {
+  // a tall field holds somewhat bigger circles than the screen
+  const {width, height} = FIELD, s = settings(), k = 1.1 * scale(s, width, height), list = new Map(), shots = [];
+  const move = () => relax([...list.values()], width, height);
+  const shoot = week => shots.push({week, dots: [...list.values()].filter(a => a.r > 1).map(({id, name, x, y, r}) => ({id, name, x, y, r}))});
+  for (let week = 0; week < DATA.weeks.length; week++) {
+    for (const a of list.values()) a.target = 0;
+    leaders(week, s).forEach((d, n) => {
+      if (!list.has(d.p.id)) list.set(d.p.id, {...spawn(n, width, height), id: d.p.id, name: d.p.name});
+      list.get(d.p.id).target = k * Math.sqrt(d.score);
+    });
+    if (!week) for (let i = 0; i < 90; i++) move();  // begin with the first week in place
+    for (let f = 0; f < PER_WEEK; f++) { move(); move(); shoot(week); }
+  }
+  for (let f = 0; f < HOLD; f++) { move(); shoot(DATA.weeks.length - 1); }  // end on a rest
+  return shots;
+}
+let reel = null;  // the circles card, while it is on screen
+function circlesCard() {
+  const base = blank("Your circles over the year", false);
+  write(base.getContext("2d"), "People you talked to the most", 80, 372, 46, "text", "coral");
+  const shots = film();
+  function draw(pen, {week, dots}) {
+    pen.drawImage(base, 0, 0);
+    write(pen, `Week of ${day(DATA.weeks[week])}`, 80, 454, 68, "display", "periwinkle");
+    for (const d of dots) {
+      const x = FIELD.x + d.x, y = FIELD.y + d.y, lit = [x - .36 * d.r, y - .44 * d.r];
+      const fill = pen.createRadialGradient(...lit, 0, ...lit, 1.7 * d.r);
+      for (const [stop, colour] of shades(hue.get(d.id).toFixed(1))) fill.addColorStop(stop, colour);
+      pen.fillStyle = fill;
+      pen.beginPath();
+      pen.arc(x, y, d.r, 0, 2 * Math.PI);
+      pen.fill();
+      const [first, size] = caption(d.name, d.r, 20, 62);
+      if (!first) continue;
+      pen.save();
+      pen.font = `700 ${size}px ${theme("font-text")}`;
+      pen.textAlign = "center";
+      pen.textBaseline = "middle";
+      pen.fillStyle = theme("surface");
+      pen.fillText(first, x, y);
+      pen.restore();
+    }
+  }
+  const paper = document.createElement("canvas");
+  paper.width = base.width; paper.height = base.height;
+  paper.setAttribute("role", "img");
+  paper.setAttribute("aria-label", "Your circles over the year");
+  const pen = paper.getContext("2d");
+  const card = {paper, shots, draw, show: i => draw(pen, shots[i]), recording: false};
+  let i = 0;
+  card.show(0);
+  card.timer = setInterval(() => { if (!card.recording) card.show(i = (i + 1) % shots.length); }, 1000 / 30);
+  return card;
+}
+function stopReel() {
+  if (reel) clearInterval(reel.timer);
+  reel = null;
+}
+
+// ---- saving ----
+function download(blob, name) {
+  const link = part("a", "");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+$("save").onclick = () => $("slide").querySelector("canvas").toBlob(blob => download(blob, `whatsapp-wrapped-${DATA.year}.png`));
+// a video is recorded from the card while it plays, where the browser can write MP4
+const VIDEO = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4"]
+  .find(type => window.MediaRecorder && MediaRecorder.isTypeSupported(type));
+// recording takes as long as the film: show how far it is, and give up if the card is left
+$("video").onclick = async () => {
+  const card = reel, button = $("video"), label = button.textContent;
+  button.disabled = card.recording = true;
+  const recorder = new MediaRecorder(card.paper.captureStream(30), {mimeType: VIDEO, videoBitsPerSecond: 6e6});
+  const chunks = [], last = card.shots.length - 1;
+  recorder.ondataavailable = e => chunks.push(e.data);
+  try {
+    card.show(0);
+    recorder.start();
+    const began = performance.now();
+    // follow the clock, so that the video has the right length even if the computer lags
+    for (let i = 0; i < last;) {
+      await new Promise(done => setTimeout(done, 1000 / 30));
+      i = Math.min(last, Math.floor((performance.now() - began) * .03));
+      if (reel !== card) return;
+      button.textContent = `Recording ${Math.round(100 * i / last)}%`;
+      card.show(i);
+    }
+    await new Promise(done => { recorder.onstop = done; recorder.stop(); });
+    download(new Blob(chunks, {type: "video/mp4"}), `whatsapp-wrapped-${DATA.year}-circles.mp4`);
+  } catch (e) {
+    console.error(e);
+    $("status").textContent = "Saving failed: " + e.message;
+  } finally {
+    if (recorder.state !== "inactive") recorder.stop();
+    card.recording = button.disabled = false;
+    button.textContent = label;
+  }
+};
+// i = 0 … cards.length - 1 are the number cards, cards.length the circles,
+// then the two cards to share: the numbers and the circles
 function present(i) {
-  if (i < 0) return;
-  if (i >= cards.length) { stage.hidden = true; return; }
+  const end = cards.length + 2;
+  if (i < 0 || i > end) return;
+  stopReel();
   at_card = i;
-  const count = document.createElement("div");
-  count.className = "count";
-  count.textContent = `${i + 1} / ${cards.length} · Esc to close`;
-  stage.replaceChildren(card(cards[i], i), count);
+  const circling = i === cards.length, summing = i > cards.length;
   stage.hidden = false;
+  stage.classList.remove("finale");
+  document.body.classList.add("playing");
+  // one bar per slide; click one to go there
+  $("progress").replaceChildren(...Array.from({length: end + 1}, (_, n) => {
+    const jump = part("button", "", n <= i ? "done" : "");
+    jump.title = cards[n]?.kicker || ["Your circles", "Summary", "Circles to share"][n - cards.length];
+    jump.setAttribute("aria-label", jump.title);
+    jump.onclick = () => present(n);
+    return jump;
+  }));
+  $("back").style.visibility = i ? "visible" : "hidden";
+  $("next").style.visibility = circling || i === end ? "hidden" : "visible";
+  $("save").hidden = i !== end - 1;
+  $("video").hidden = i !== end || !VIDEO;
+  hide();
+  stop();
+  behind.stage.set(nudged(i), family(CENTRES[i % CENTRES.length]));
+  $("slide").classList.toggle("left", i < cards.length && Array.isArray(cards[i].big));
+  $("slide").classList.toggle("sheet", summing);
+  if (i === end) { reel = circlesCard(); $("slide").replaceChildren(reel.paper); }
+  else if (summing) $("slide").replaceChildren(sheet());
+  else if (circling) {  // a start button first, the circles come on roll()
+    const button = part("button", "", "bigplay");
+    button.setAttribute("aria-label", "Play the weeks");
+    $("slide").replaceChildren(part("div", "Your circles", "kicker"), button, part("div", "Your year, week by week", "sub"));
+  } else {
+    const c = cards[i];
+    stage.style.setProperty("--tone", `var(${TONES[i % TONES.length]})`);
+    let words = big(c);
+    if (Array.isArray(c.big)) [...words.children].forEach((li, n) => li.prepend(part("span", n + 1)));
+    $("slide").replaceChildren(part("div", c.kicker, "kicker"), words, part("div", c.sub, "sub"));
+    if (!Array.isArray(c.big)) fit(words);
+  }
   stage.focus();
 }
+function roll() {
+  stage.classList.add("finale");
+  behind.stage.set(nudged(at_card), NIGHT);
+  $("next").style.visibility = "visible";
+  reset();  // the circles grow from nothing each time
+  slider.value = 0;
+  play();
+  stage.focus();
+}
+// from the first summary, "back" returns to the circles themselves, not to their start button
+function back() {
+  if (at_card !== cards.length + 1) return present(at_card - 1);
+  present(cards.length);
+  roll();
+}
+function close() {
+  stage.hidden = true;
+  stage.classList.remove("finale");
+  document.body.classList.remove("playing");
+  stopReel();
+  stop();
+  hide();
+}
 $("story").onclick = () => present(0);
-stage.onclick = e => present(at_card + (e.clientX < innerWidth / 4 ? -1 : 1));
+$("close").onclick = close;
+$("back").onclick = back;
+$("next").onclick = () => present(at_card + 1);
+// the left quarter goes back, the rest goes on; a click on the summary stays there
+$("slide").onclick = e => {
+  if (e.clientX < innerWidth / 4 && !e.target.closest("button")) back();
+  else if (at_card === cards.length) roll();
+  else if (at_card < cards.length) present(at_card + 1);
+};
 addEventListener("keydown", e => {
   if (stage.hidden) return;
-  if (e.key === "Escape") stage.hidden = true;
-  if (["ArrowRight", " ", "Enter"].includes(e.key)) { e.preventDefault(); present(at_card + 1); }
-  if (e.key === "ArrowLeft") present(at_card - 1);
+  if (e.key === "Escape") return close();
+  const on = e.target.tagName;
+  if (on === "SELECT" || (on === "INPUT" && e.key.startsWith("Arrow")) || (on === "BUTTON" && [" ", "Enter"].includes(e.key))) return;
+  const rolling = stage.classList.contains("finale");
+  const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+  if (!step && e.key !== " " && e.key !== "Enter") return;
+  e.preventDefault();
+  if (!rolling) {
+    if (step === -1) back();
+    else if (at_card === cards.length) roll();
+    else present(at_card + 1);
+  }
+  else if (!step) $("play").click();
+  else if (step > 0 && +slider.value >= +slider.max) present(cards.length + 1);  // past the last week: the summary
+  else { stop(); slider.value = +slider.value + step; update(); }
 });
 
-$("title").textContent = `WhatsApp Wrapped ${DATA.year}`;
-$("scope").textContent = `1 January to ${day(DATA.through)}. Saved contacts and groups below 10 people.` +
-  (DATA.callsFrom > `${DATA.year}-01` ? ` Calls are only recorded from ${label(DATA.callsFrom)}.` : "");
+$("title").textContent = `Wrapped ${DATA.year}`;
+$("scope").textContent = `January 1 to ${day(DATA.through)}. Saved contacts and groups below 10 people.`;
 wrapped();
-update();
 }
 
 const picked = {};
@@ -666,15 +1128,18 @@ const box = id => document.getElementById(id);
 async function take(list) {
   box("problem").textContent = "";
   for (const file of list) picked[file.name] = file;
+  const count = Object.keys(picked).length;
+  box("chosen").textContent = count ? `${count} file${count > 1 ? "s" : ""} chosen` : "No files chosen";
   const missing = NEEDED.filter(n => !picked[n]);
   if (missing.length) return void (box("problem").textContent = "Still missing: " + missing.join(", "));
   try {
     const bytes = async f => f ? new Uint8Array(await f.arrayBuffer()) : null;
-    const [chat, calls, book] = await Promise.all(NEEDED.map(async n => openDb(await bytes(picked[n]), await bytes(picked[n + "-wal"]))));
-    const data = analyse(chat, calls, book);
+    const [chat, book] = await Promise.all(NEEDED.map(async n => openDb(await bytes(picked[n]), await bytes(picked[n + "-wal"]))));
+    const data = analyse(chat, book);
     if (!data.people.length) throw new Error("No chats with saved contacts found for this year.");
     box("start").hidden = true;
     box("app").hidden = false;
+    scrollTo(0, 0);
     start(data);
   } catch (error) {
     box("problem").textContent = "Could not read the files. " + error.message;
